@@ -87,6 +87,17 @@ test('an image with no measurable text is unverified, not approved', () => {
   });
 });
 
+test('without a plan only reader faults are looked for', () => {
+  const p = { canvas: { width: W, height: H } };
+  const r = run([line({ x0: 97, baseline: 247, size: 17.5 })], { p });
+  assert.ok(r.ok);
+  assert.ok(!r.checks.some((c) => ['margins', 'alignment', 'baseline', 'type-scale'].includes(c.id)));
+  assert.match(r.notChecked[0], /no layout plan/);
+  assert.equal(status(run([line({ rgb: [190, 190, 190] })], { p }), 'contrast'), 'fail');
+  assert.equal(status(run([line(), line({ baseline: 244 })], { p }), 'overlap'), 'fail');
+  assert.throws(() => G.check.checkDesign(p, { raster: blank() }), /only an HTML page/);
+});
+
 test('old plans are refused with a way forward', () => {
   assert.throws(() => G.check.checkDesign({ version: 1 }, { raster: blank() }), /version 2/);
 });

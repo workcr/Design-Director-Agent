@@ -15,6 +15,8 @@ const HELP = `gridcalc — plan a layout, then measure whether the design follow
   gridcalc css     [layout.json] [--set key=value ...] [--out file]   the grid and type scale as CSS variables
   gridcalc check   design.html|image --layout layout.json [--shot out.png]
                                                      compare a finished design with the plan
+  gridcalc check   design.html --size 1080x1350 [--shot out.png]
+                                                     no plan: only faults a reader would notice
   gridcalc analyze image [--json]                    measure a reference: axes, baseline, type sizes, colours
   gridcalc contrast '#rrggbb' '#rrggbb'              WCAG contrast of two colours
   gridcalc options                                   every layout setting with its default and range
@@ -97,7 +99,7 @@ async function main(argv) {
   if (!command || ['help', '--help', '-h'].includes(command)) { process.stdout.write(HELP); return 0; }
   let parsed;
   try {
-    parsed = parseArgs({ args: rest, allowPositionals: true, options: { set: { type: 'string', multiple: true }, layout: { type: 'string' }, shot: { type: 'string' }, out: { type: 'string' }, json: { type: 'boolean' } } });
+    parsed = parseArgs({ args: rest, allowPositionals: true, options: { set: { type: 'string', multiple: true }, layout: { type: 'string' }, shot: { type: 'string' }, size: { type: 'string' }, out: { type: 'string' }, json: { type: 'boolean' } } });
   } catch (err) { fail(err.message); }
   const { values: opt, positionals: pos } = parsed;
   const emit = (text) => {
@@ -116,8 +118,9 @@ async function main(argv) {
       return 0;
     }
     case 'check': {
-      if (!pos[0] || !opt.layout) fail('Usage: gridcalc check design.html --layout layout.json');
-      const { json: plan } = await resolve(readLayout(opt.layout, opt.set));
+      const size = /^(\d{2,5})x(\d{2,5})$/.exec(opt.size || '');
+      if (!pos[0] || Boolean(opt.layout) === Boolean(size)) fail('Usage: gridcalc check design.html --size 1080x1350, or --layout layout.json');
+      const plan = size ? { canvas: { width: Number(size[1]), height: Number(size[2]) } } : (await resolve(readLayout(opt.layout, opt.set))).json;
       const isPage = /^https?:\/\//.test(pos[0]) || /\.html?$/i.test(pos[0]);
       if (!/^https?:\/\//.test(pos[0]) && !fs.existsSync(pos[0])) fail(`${pos[0]} does not exist.`);
       if (opt.shot && !isPage) fail('--shot only applies to an HTML page.');

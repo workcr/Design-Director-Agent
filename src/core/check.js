@@ -102,20 +102,22 @@
   }
 
   /**
-   * @param plan   placements JSON (version 2)
+   * @param plan   placements JSON (version 2), or just { canvas: {width, height} } to look only for faults a reader would notice
    * @param input  { raster: {width, height, rgba, luma}, page?: {lines, clipped, scroll, fonts} }
    */
   function checkDesign(plan, { raster, page }) {
-    if (!plan || plan.version !== 2 || !plan.columns) throw new Error('The plan must be a version 2 placements JSON. Export it again.');
+    const readerOnly = Boolean(plan && plan.canvas && !plan.version);
+    if (!readerOnly && (!plan || plan.version !== 2 || !plan.columns)) throw new Error('The plan must be a version 2 placements JSON. Export it again.');
     const checks = [];
     const add = (id, status, text) => checks.push({ id, status, text });
     const { canvas, baseline } = plan;
     const exact = Boolean(page && page.lines.length);
+    if (readerOnly && !exact) throw new Error('Without a layout plan only an HTML page with text can be checked.');
     const analysis = exact ? null : G.reference.analyzeImage(raster);
     const k = canvas.width / raster.width; // image pixels → plan pixels
     const result = () => ({
       ok: !checks.some((c) => c.status === 'fail' || c.status === 'unverified'), evidence: exact ? 'page' : 'raster', checks,
-      palette: G.color.extractPalette(raster), notChecked: exact ? [...NOT_CHECKED, 'text drawn inside images, canvases or ::before and ::after'] : [...NOT_CHECKED, 'type sizes, overlaps and fonts (they need the HTML)'],
+      palette: G.color.extractPalette(raster), notChecked: exact ? [...(readerOnly ? ['margins, alignment and baselines (no layout plan was given)'] : []), ...NOT_CHECKED, 'text drawn inside images, canvases or ::before and ::after'] : [...NOT_CHECKED, 'type sizes, overlaps and fonts (they need the HTML)'],
       ...(analysis ? { analysis: { confidence: analysis.confidence, warnings: analysis.warnings } } : {}),
     });
 
@@ -124,6 +126,11 @@
       return result();
     }
     add('canvas', 'pass', `${canvas.width} × ${canvas.height}, as planned.`);
+
+    const fontCheck = () => {
+      const swapped = page.fonts.filter((f) => f.substituted);
+      if (swapped.length) add('fonts', 'warn', `Not drawn in the font that was asked for: ${swapped.map((f) => `${f.asked} was drawn as ${f.painted.join(', ')}`).join('; ')}. Line breaks will change where the font exists.`);
+    };
 
     let lines;
     if (exact) lines = page.lines.map((l) => ({ ...l, contrast: l.ground && l.rgb ? groundContrast(l.rgb, l.alpha, l.ground) : null }));
@@ -177,6 +184,11 @@
     else if (seen.length) add('contrast', 'pass', `Lowest text contrast is ${round(Math.min(...seen.map((l) => l.contrast)), 2)}:1${est}.`);
     if (seen.length < lines.length) add('contrast-unknown', 'unverified', `Contrast could not be read for ${lines.length - seen.length} line(s), such as gradient-filled or blended text: ${list(lines.filter((l) => l.contrast === null).map((l) => quote(l.text)))}.`);
 
+    if (readerOnly) {
+      fontCheck();
+      return result();
+    }
+
     // margins, on the edge that carries the alignment
     const tol = (l) => (exact ? 1 : Math.max(2, 0.02 * l.size));
     const { margin } = plan;
@@ -216,8 +228,7 @@
         const stray = [...new Set(lines.filter((l) => l.rgb && !roles.some((r) => G.color.distance(r, l.rgb) < 0.03)).map((l) => G.color.toHex(l.rgb)))];
         if (stray.length) add('palette', 'warn', `Text colours that are not in the palette: ${stray.join(', ')}.`); else add('palette', 'pass', 'All text colours are in the palette.');
       }
-      const swapped = page.fonts.filter((f) => f.substituted);
-      if (swapped.length) add('fonts', 'warn', `Not drawn in the font that was asked for: ${swapped.map((f) => `${f.asked} was drawn as ${f.painted.join(', ')}`).join('; ')}. Line breaks will change where the font exists.`);
+      fontCheck();
     }
     return result();
   }
