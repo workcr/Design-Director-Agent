@@ -20,6 +20,13 @@ One bold thing on a calm, nearly colourless field, with a lot of room and very s
 8. **Images are single and strong.** One figure or object, cropped hard or cut out on a plain ground. Words may sit over it if both stay clear. No collage of small illustrations.
 9. **Wit over decoration.** The advertising pins turn on one visual twist: writing where the brain would be, a brush that is a crowd, a jar standing in for a letter. If there is a twist, everything else goes quiet.
 
+## Early signs
+
+From one real design each, so notes rather than rules. Promote one after it shows up three times; drop it if a later pick contradicts it.
+
+- **Stop once the idea is clear.** The owner turned down a second device that explained a point the main shape already made.
+- **Fewer, bolder shapes beat more, thinner ones.** They chose four thick lines over five thinner ones, in both orientations of the same design.
+
 ## What to avoid
 
 The owner's own words about designs they rejected or liked less:
