@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- **The skill now works to a taste profile**, `taste/taste.md`, learned from the owner's boards and blind picks. It adds a take-away pass, makes the grid plan optional and is shorter. `references/learning.md` explains how to build a profile; `references/looking.md` is gone.
+- **`gridcalc check --size WxH`** checks a page without a layout plan, for faults a reader would notice only.
+- Fixed: a weight of the asked-for font was reported as a substituted font.
+
 ## 2.5.0
 - **Agent brief fixed.** It now gives the column positions, gutter and type scale it used to only mention, and uses one margin system. Focal points belong to the selected template: always inside its image and clear of its text (with *Split · image right*, two of the four used to fall outside the picture). Leading too loose for paragraphs is marked.
 - **Margins from: canon / power lines.** Choose power lines to see on the canvas the grid the brief describes. The canon stays the default.
