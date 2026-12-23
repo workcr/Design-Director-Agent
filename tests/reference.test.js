@@ -143,3 +143,11 @@ test('analysis is deterministic', () => {
   const img = render({ W: 700, H: 500, lines: bodyLines(9) });
   assert.equal(JSON.stringify(analyzeImage(img)), JSON.stringify(analyzeImage(img)));
 });
+
+test('a sparse page with well under 1 % ink is still measured', () => {
+  const lines = [200, 232, 264, 296].map((baseline) => ({ x: 88, baseline, asc: 17, xh: 13, desc: 5, n: 24 }));
+  const a = analyzeImage(render({ W: 1080, H: 1352, bg: () => 243, lines }));
+  assert.ok(a.coverage < 0.01, `coverage ${a.coverage}`);
+  assert.equal(a.baseline.step, 32);
+  assert.equal(a.blocks[0].left, 88);
+});

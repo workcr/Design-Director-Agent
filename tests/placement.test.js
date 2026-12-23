@@ -79,14 +79,59 @@ test('selected template is honoured, and unknown ids fall back to the first', ()
   assert.equal(fallback.placements.selected.id, TEMPLATES.find((t) => t.orientation === 'landscape').id);
 });
 
-test('focal points are thirds anchors ranked per orientation', () => {
-  const l = build(CANVASES.landscape).placements.focalPoints;
-  assert.equal(l.length, 4);
+test('focal points follow the template: thirds on a full-bleed image, inside the frame otherwise', () => {
+  const l = build({ ...CANVASES.landscape, placementTemplate: 'landscape-overlay' }).placements.focalPoints;
   assert.deepEqual([l[0].x, l[0].y], [1280, 360]); // 2/3 · 1/3
   assert.equal(l[0].rank, 1);
-  const s = build(CANVASES.square).placements.focalPoints;
-  assert.equal(s[0].label, '1/2 · 1/2');
-  assert.ok(s.every((f) => typeof f.onDiagonal === 'boolean'));
+  const split = build(CANVASES.landscape).placements.focalPoints;
+  assert.ok(split.length >= 2 && split.every((f) => f.x > 960), 'image right: every point is in the right half');
+});
+
+test('no focal point ever falls outside its image or on the text', () => {
+  for (const c of Object.values(CANVASES)) for (const powerDepth of [1, 2, 3, 5]) {
+    build({ ...c, powerDepth }).placements.templates.forEach((t) => {
+      const image = t.items.find((i) => i.role === 'image').box;
+      const hit = (f, b) => f.x > b.x && f.x < b.x + b.width && f.y > b.y && f.y < b.y + b.height;
+      if (powerDepth === 3) assert.ok(t.focalPoints.length, `${t.id} has a focal point`);
+      t.focalPoints.forEach((f, i) => {
+        assert.equal(f.rank, i + 1);
+        assert.ok(hit(f, image), `${t.id} F${f.rank} is in the image`);
+        t.items.filter((x) => x.role !== 'image').forEach((x) => assert.ok(!hit(f, x.box), `${t.id} F${f.rank} is clear of ${x.role}`));
+      });
+    });
+  }
+});
+
+test('the brief states one margin system, the columns, the gutter and the type scale', () => {
+  for (const c of Object.values(CANVASES)) for (const columns of [1, 3, 6, 12]) {
+    const m = build({ ...c, columns });
+    const json = G.exporters.toPlacementsJson(m);
+    const brief = G.exporters.toBrief(m);
+    const { margin, columns: cols } = json;
+    assert.equal(json.canonMargins, undefined);
+    assert.equal(cols.gutter, 16);
+    assert.equal(cols.items.length, columns);
+    assert.equal(cols.items[0].x, margin.x.pos, 'column 1 starts on the margin');
+    cols.items.forEach((k) => assert.ok(k.x >= margin.x.pos && k.x + k.width <= margin.xFar.pos, 'columns stay inside the stated margins'));
+    json.type.scale.forEach((s) => assert.ok(brief.includes(`- ${s.size}/${s.leading}`)));
+    assert.deepEqual(json.type.scale.flatMap((s) => s.roles).sort(), ['body', 'caption', 'cta', 'headline', 'legal', 'subhead']);
+    assert.match(brief, /gutter 16px/);
+  }
+});
+
+test('power-line margins make the canvas show the grid the brief describes', () => {
+  const m = build({ ...CANVASES.landscape, marginSystem: 'power' });
+  const xs = G.exporters.toPlacementsJson(m).columns.items.map((c) => c.x);
+  assert.equal(m.blocks.length, 1);
+  assert.deepEqual(m.grids[0].columns.map((c) => c.x), xs);
+  assert.match(G.exporters.toCss(m), /--margin-left: 160px/);
+  assert.deepEqual(build(CANVASES.landscape).blocks.map((b) => b.id), ['left', 'right'], 'the canon stays the default');
+});
+
+test('text that was not measured with a real font is labelled as an estimate', () => {
+  const elements = [G.config.makeElement('headline', 'h')];
+  assert.match(G.exporters.toBrief(G.model.buildModel({ elements })), /ESTIMATED/);
+  assert.doesNotMatch(G.exporters.toBrief(build({ elements })), /ESTIMATED/);
 });
 
 test('JSON export is complete and machine-readable', () => {

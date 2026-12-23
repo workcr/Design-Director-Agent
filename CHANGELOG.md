@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.5.0
+- **Agent brief fixed.** It now gives the column positions, gutter and type scale it used to only mention, and uses one margin system. Focal points belong to the selected template: always inside its image and clear of its text (with *Split · image right*, two of the four used to fall outside the picture). Leading too loose for paragraphs is marked.
+- **Margins from: canon / power lines.** Choose power lines to see on the canvas the grid the brief describes. The canon stays the default.
+- **Placements JSON is version 2**: adds `columns`, `type`, `palette`, `textMeasured` and per-template `focalPoints`; `canonMargins` is gone.
+- **Command line** (`bin/gridcalc.js`): `brief`, `plan`, `css`, `check`, `analyze`, `contrast`, `options`. Wrong settings are reported instead of silently repaired.
+- **Design check**: compares a rendered page, or an image, with its plan.
+- **Colour**: palette extraction, colour roles, WCAG contrast.
+- **`SKILL.md`**: a design workflow for coding agents, built on the above.
+- Fixed: the reference analysis reported “almost no contrast” for sparse pages with under 1 % ink.
+
 ## 2.4.0
 - **Reference layouts**: upload a poster or page and the tool reports its vertical axes (with nearest power line and chance-of-hit), baseline grid (step, offset, lines on grid), type sizes with leading and ratios, and ink margins. Analysis runs locally on a luminance raster: ink mask with a per-pixel background estimate and symmetric light/dark thresholds, line segmentation that keeps solid-set lines apart, block grouping, size clustering and a least-squares baseline fit.
 - *Use as canvas* recreates the reference's size, unit, baseline grid and leading; *Underlay* and *Detected* overlays draw the photo and the findings on the canvas.

@@ -85,8 +85,8 @@
         hist[Math.min(255, Math.abs(d))]++;
       }
     }
-    let acc = 0; let p99 = 0;
-    for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= 0.01 * w * h) { p99 = v; break; } }
+    let acc = 0; let peak = 0; // contrast of the strongest 0.05 % of pixels: a sparse page may carry well under 1 % ink
+    for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= 0.0005 * w * h) { peak = v; break; } }
 
     // light and dark ink are thresholded at half of their *own* contrast, so both polarities
     // get edges at the same place (one shared threshold would fatten one and thin the other)
@@ -108,7 +108,7 @@
       const d = delta[i];
       if (d > tLight || -d > tDark) { mask[i] = 1; ink++; }
     }
-    return { mask, delta, threshold: Math.min(tLight, tDark), thresholds: { light: tLight, dark: tDark }, p99, coverage: ink / (w * h) };
+    return { mask, delta, threshold: Math.min(tLight, tDark), thresholds: { light: tLight, dark: tDark }, peak, coverage: ink / (w * h) };
   }
 
   /* ---------- 2. line fragments ---------- */
@@ -373,8 +373,8 @@
   function analyzeImage({ width: W, height: H, luma }) {
     const ink = inkMask(luma, W, H);
     const warnings = [];
-    if (ink.p99 < 25) warnings.push('Almost no contrast was found — nothing to measure.');
-    const all = ink.p99 < 25 ? [] : findFragments(ink, W, H);
+    if (ink.peak < 25) warnings.push('Almost no contrast was found — nothing to measure.');
+    const all = ink.peak < 25 ? [] : findFragments(ink, W, H);
     const MICRO = 6; // px of ascent — below this it is a credit line or noise, not layout type
     const fragments = all.filter((f) => f.ascent >= MICRO);
     const micro = all.filter((f) => f.ascent < MICRO);

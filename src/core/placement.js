@@ -81,10 +81,11 @@
     ]),
   ];
 
+  /** Subject positions on a full-bleed image, best first. */
   const FOCAL = {
-    landscape: [['2/3', '1/3', 'Subject right of centre, text on the left.'], ['1/3', '1/3', 'Mirror option: subject left, text right.'], ['2/3', '2/3', 'Lower right for a grounded subject.'], ['1/3', '2/3', 'Lower left.']],
-    portrait: [['1/2', '1/3', 'Centred subject on the upper third.'], ['1/3', '1/3', 'Upper left third.'], ['2/3', '1/3', 'Upper right third.'], ['1/2', '2/3', 'Lower centre for a grounded subject.']],
-    square: [['1/2', '1/2', 'Centred subject.'], ['1/3', '1/3', 'Upper left third.'], ['2/3', '1/3', 'Upper right third.'], ['2/3', '2/3', 'Lower right third.']],
+    landscape: [['2/3', '1/3'], ['1/3', '1/3'], ['2/3', '2/3'], ['1/3', '2/3']],
+    portrait: [['1/2', '1/3'], ['1/3', '1/3'], ['2/3', '1/3'], ['1/2', '2/3']],
+    square: [['1/2', '1/2'], ['1/3', '1/3'], ['2/3', '1/3'], ['2/3', '2/3']],
   };
 
   function parseFraction(token) {
@@ -128,6 +129,48 @@
     y: anchor.startsWith('bottom') ? b.y + b.height : anchor === 'center' ? b.y + b.height / 2 : b.y,
   });
 
+  const inside = (p, b, pad = 0) => p.x >= b.x - pad && p.x <= b.x + b.width + pad && p.y >= b.y - pad && p.y <= b.y + b.height + pad;
+
+  /** Preferred subject positions inside a partial image, as fractions of the image box. */
+  const IN_IMAGE = [[1 / 2, 1 / 3], [1 / 3, 1 / 3], [2 / 3, 1 / 3], [1 / 2, 2 / 3]];
+
+  /**
+   * Focal points for one resolved template: power-line crossings inside its image and clear of every
+   * text box. A full-bleed image uses the canvas thirds; a partial one its own thirds, so the points
+   * never land outside the picture they are meant for.
+   */
+  function focalPointsFor(template, orientation, resolver, power, view, unit) {
+    const image = template.items.find((it) => it.role === 'image');
+    const frame = image ? image.box : { x: 0, y: 0, width: view.width, height: view.height };
+    const text = template.items.filter((it) => it.role !== 'image').map((it) => it.box);
+    const clear = (p) => !text.some((b) => inside(p, b, unit));
+    const full = frame.width >= view.width - EPS && frame.height >= view.height - EPS;
+
+    let points;
+    if (full) {
+      points = FOCAL[orientation].map(([fx, fy]) => {
+        const x = resolver.resolve('x', fx);
+        const y = resolver.resolve('y', fy);
+        return { x: x.pos, y: y.pos, fx: parseFraction(fx).value, fy: parseFraction(fy).value, label: `${x.fraction} · ${y.fraction}`, onPowerLine: x.onPowerLine && y.onPowerLine };
+      }).filter(clear);
+    } else {
+      const crossings = power.x.flatMap((lx) => power.y.map((ly) => ({ x: lx.pos, y: ly.pos, fx: lx.value, fy: ly.value, label: `${lx.label} · ${ly.label}`, onPowerLine: true })))
+        .filter((p) => inside(p, frame, -2 * unit) && clear(p));
+      points = IN_IMAGE.map(([fx, fy]) => {
+        const want = { x: frame.x + fx * frame.width, y: frame.y + fy * frame.height };
+        const far = (p) => Math.hypot(p.x - want.x, p.y - want.y);
+        return crossings.reduce((best, p) => (!best || far(p) < far(best) ? p : best), null);
+      }).filter(Boolean);
+    }
+    const seen = new Set();
+    return points.filter((p) => { const k = `${p.x},${p.y}`; if (seen.has(k)) return false; seen.add(k); return true; }).map((p, i) => {
+      const u = (p.x - frame.x) / frame.width;
+      const v = (p.y - frame.y) / frame.height;
+      const where = [v < 0.45 ? 'upper' : v > 0.55 ? 'lower' : 'middle', u < 0.45 ? 'left' : u > 0.55 ? 'right' : 'centre'].join(' ');
+      return { rank: i + 1, label: p.label, x: p.x, y: p.y, note: `${where[0].toUpperCase()}${where.slice(1)} of the ${image ? 'image' : 'canvas'}, clear of the text.`, onDiagonal: onPrimaryDiagonal(p.fx, p.fy), onPowerLine: p.onPowerLine };
+    });
+  }
+
   function resolveTemplate(template, resolver, unit) {
     const items = template.items.map((item) => {
       const [l, t, r, b] = item.box;
@@ -143,7 +186,8 @@
     const orientation = orientationOf(view);
     const resolver = makeResolver(power, view, cfg);
     const ofOrientation = TEMPLATES.filter((t) => t.orientation === orientation);
-    const templates = ofOrientation.map((t) => resolveTemplate(t, resolver, cfg.unit));
+    const templates = ofOrientation.map((t) => resolveTemplate(t, resolver, cfg.unit))
+      .map((t) => ({ ...t, focalPoints: focalPointsFor(t, orientation, resolver, power, view, cfg.unit) }));
     const selected = templates.find((t) => t.id === cfg.placementTemplate) || templates[0];
 
     const mark = (axis, token) => {
@@ -151,22 +195,12 @@
       return { label: r.fraction, pos: r.pos, units: toUnits(r.pos, cfg.unit), onPowerLine: r.onPowerLine };
     };
 
-    const focalPoints = FOCAL[orientation].map(([fx, fy, note], i) => {
-      const x = resolver.resolve('x', fx);
-      const y = resolver.resolve('y', fy);
-      return {
-        rank: i + 1, label: `${x.fraction} · ${y.fraction}`, x: x.pos, y: y.pos, note,
-        onDiagonal: onPrimaryDiagonal(parseFraction(fx).value, parseFraction(fy).value),
-        onPowerLine: x.onPowerLine && y.onPowerLine,
-      };
-    });
-
     const offLines = templates.reduce((n, t) => n + t.items.reduce((m, it) => m + Object.values(it.edges).filter((e) => !e.onPowerLine).length, 0), 0);
 
     return {
       orientation, ratio: Math.round((view.width / view.height) * 1000) / 1000,
       margin: { x: mark('x', 'm'), xFar: mark('x', 'M'), y: mark('y', 'm'), yFar: mark('y', 'M') },
-      focalPoints, templates,
+      focalPoints: selected.focalPoints, templates,
       available: templates.map(({ id, name }) => ({ id, name })),
       selected: { id: selected.id, name: selected.name },
       offLines,

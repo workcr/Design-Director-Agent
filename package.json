@@ -1,8 +1,12 @@
 {
   "name": "grid-calculator",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "description": "Modular grid + Villard de Honnecourt / Van de Graaf canon + typography, all locked to a pixel unit.",
+  "bin": { "gridcalc": "bin/gridcalc.js" },
+  "engines": { "node": ">=20" },
+  "peerDependencies": { "playwright": ">=1.40" },
+  "peerDependenciesMeta": { "playwright": { "optional": true } },
   "scripts": {
     "test": "node --test",
     "start": "python3 -m http.server 5173"

@@ -33,13 +33,14 @@
       ],
     },
     {
-      id: 'canon', title: 'Villard canon', open: true,
+      id: 'canon', title: 'Margins', open: true,
       fields: [
-        { key: 'divisions', label: 'Canon division', type: 'range', min: 4, max: 36, step: 1, hint: 'Top margin = height ÷ D, inner = page width ÷ D. D = 9 is the classic canon.' },
-        { key: 'perfect', label: 'Exact divisions', type: 'custom', hint: 'Divisions where every margin lands on the grid with no rounding.' },
-        { key: 'aligned', label: 'On power lines', type: 'custom', hint: 'Divisions whose work-area edges coincide with a power line — the two systems then agree.' },
-        { key: 'snapMode', label: 'Snap margins', type: 'segmented', options: [['nearest', 'Nearest'], ['floor', 'Down'], ['ceil', 'Up'], ['none', 'Off']] },
-        { key: 'blockMode', label: 'Work area', type: 'segmented', options: [['pages', 'Per page'], ['centered', 'Centered']], show: (c) => c.layout === 'spread' },
+        { key: 'marginSystem', label: 'Margins from', type: 'segmented', options: [['canon', 'Villard canon'], ['power', 'Power lines']], hint: 'Canon for book pages. Power lines for compositions: the canvas then shows the grid the placements and the agent brief use.' },
+        { key: 'divisions', label: 'Canon division', type: 'range', min: 4, max: 36, step: 1, show: (c) => c.marginSystem === 'canon', hint: 'Top margin = height ÷ D, inner = page width ÷ D. D = 9 is the classic canon.' },
+        { key: 'perfect', label: 'Exact divisions', type: 'custom', show: (c) => c.marginSystem === 'canon', hint: 'Divisions where every margin lands on the grid with no rounding.' },
+        { key: 'aligned', label: 'On power lines', type: 'custom', show: (c) => c.marginSystem === 'canon', hint: 'Divisions whose work-area edges coincide with a power line — the two systems then agree.' },
+        { key: 'snapMode', label: 'Snap margins', type: 'segmented', options: [['nearest', 'Nearest'], ['floor', 'Down'], ['ceil', 'Up'], ['none', 'Off']], show: (c) => c.marginSystem === 'canon' },
+        { key: 'blockMode', label: 'Work area', type: 'segmented', options: [['pages', 'Per page'], ['centered', 'Centered']], show: (c) => c.layout === 'spread' && c.marginSystem === 'canon' },
       ],
     },
     {
@@ -73,7 +74,7 @@
         { key: 'fitColumns', label: 'Whole-unit columns', type: 'toggle', hint: 'Leftover width goes back to the margin, never into a column.' },
         { key: 'fitRows', label: 'Whole-unit rows', type: 'toggle', show: (c) => c.rows > 1 },
         { key: 'moduleSnap', label: 'Rows in whole lines', type: 'toggle', show: (c) => c.rows > 1 && c.fitRows, hint: 'Module height is a multiple of the baseline step.' },
-        { key: 'fitAnchor', label: 'Leftover goes to', type: 'segmented', options: [['inner', 'Outer margin'], ['outer', 'Inner margin'], ['center', 'Both sides']], show: (c) => c.fitColumns, hint: 'Where the unused width lands.' },
+        { key: 'fitAnchor', label: 'Leftover goes to', type: 'segmented', options: [['inner', 'Outer margin'], ['outer', 'Inner margin'], ['center', 'Both sides']], show: (c) => c.fitColumns && c.marginSystem === 'canon', hint: 'Where the unused width lands.' },
       ],
     },
     {

@@ -1,7 +1,7 @@
 /* Export the model as CSS custom properties, JSON, or SVG. */
 (function () {
   const G = (globalThis.GridCalc = globalThis.GridCalc || {});
-  if (typeof module !== 'undefined') { require('./math.js'); require('./scene.js'); }
+  if (typeof module !== 'undefined') { require('./math.js'); require('./scene.js'); require('./color.js'); }
   const { round } = G.math;
 
   const px = (v) => `${round(v, 2)}px`;
@@ -16,11 +16,11 @@
       `  --u: ${px(u)};`,
       `  --page-width: ${px(cfg.layout === 'spread' ? view.width / 2 : view.width)};`,
       `  --page-height: ${px(view.height)};`,
-      `  --canon-division: ${cfg.divisions};`,
+      ...(cfg.marginSystem === 'canon' ? [`  --canon-division: ${cfg.divisions};`] : []),
       `  --margin-top: ${px(m.top)};`,
       `  --margin-bottom: ${px(m.bottom)};`,
-      `  --margin-inner: ${px(m.inner)};`,
-      `  --margin-outer: ${px(m.outer)};`,
+      `  --margin-${cfg.marginSystem === 'canon' ? 'inner' : 'left'}: ${px(m.inner)};`,
+      `  --margin-${cfg.marginSystem === 'canon' ? 'outer' : 'right'}: ${px(m.outer)};`,
     ];
     if (g && g.ok) {
       rows.push(
@@ -56,8 +56,8 @@
     return {
       foundations: { setUp: { gridUnit: unit, canvasWidth: view.width, canvasHeight: view.height, layout: cfg.layout } },
       grids: {
-        villardDeHonnecourtCanon: {
-          divisions: cfg.divisions, snapMode: cfg.snapMode, margins,
+        [cfg.marginSystem === 'canon' ? 'villardDeHonnecourtCanon' : 'powerLineMargins']: {
+          ...(cfg.marginSystem === 'canon' ? { divisions: cfg.divisions, snapMode: cfg.snapMode } : {}), margins,
           workAreas: blocks.map((b) => ({ id: b.id, x: b.x, y: b.y, width: b.w, height: b.h, units: b.units, deviation: b.deviation })),
         },
         modular: grids.map((g) => ({
@@ -134,19 +134,41 @@
     return out;
   }
 
+  /** The composition grid's columns — the same margins the templates hang on. */
+  function columnsOf(model) {
+    const { cfg, unit, composition: { grid } } = model;
+    return {
+      count: cfg.columns, gutter: cfg.gutter * unit, width: grid.ok ? round(grid.columns[0].w, 2) : null,
+      items: grid.ok ? grid.columns.map((c) => ({ x: round(c.x, 2), width: round(c.w, 2) })) : [],
+    };
+  }
+
+  /** The type scale, largest first, with the roles that start on each step. */
+  function typeOf(model) {
+    const { scale } = model.type;
+    const lo = scale[0].step;
+    const hi = scale[scale.length - 1].step;
+    const at = (role) => Math.min(hi, Math.max(lo, G.config.ROLE_DEFAULTS[role].sizeStep));
+    const roles = Object.keys(G.config.ROLE_DEFAULTS).filter((r) => G.config.ROLE_DEFAULTS[r].sizeStep !== undefined);
+    return [...scale].reverse().map((s) => ({ step: s.step, name: s.name, size: s.size, leading: s.leading, roles: roles.filter((r) => at(r) === s.step) }));
+  }
+
   /** Everything an agent needs to place elements on this canvas, as plain data. */
   function toPlacementsJson(model) {
-    const { cfg, unit, view, power, placements, baseline, margins } = model;
+    const { cfg, unit, view, power, placements, baseline } = model;
     const line = (l) => ({ fraction: l.label, position: l.pos, units: l.units, exact: l.exact });
     return {
-      version: 1,
+      version: 2, // 2: one margin system (canonMargins removed), columns, gutter, type scale, palette
       canvas: {
         width: view.width, height: view.height, unit, ratio: placements.ratio, orientation: placements.orientation,
         layout: cfg.layout, widthUnits: round(view.width / unit, 3), heightUnits: round(view.height / unit, 3),
       },
-      baseline: { step: baseline.step, units: baseline.units },
-      canonMargins: margins.snapped,
+      baseline: { step: baseline.step, units: baseline.units, origin: baseline.origin },
       margin: placements.margin,
+      columns: columnsOf(model),
+      type: { family: G.fonts.label(cfg.fontFamily), scale: typeOf(model) },
+      palette: model.palette ? { roles: model.palette, contrast: G.color.checkPalette(model.palette) } : null,
+      textMeasured: model.measured,
       lines: { x: power.x.map(line), y: power.y.map(line) },
       anchors: power.anchors.map((a) => ({ x: a.x, y: a.y, label: a.label, onDiagonal: a.strong })),
       focalPoints: placements.focalPoints,
@@ -157,7 +179,8 @@
       rules: [
         `Every position, size and gap is a multiple of ${unit}px; text baselines sit on a ${baseline.step}px step.`,
         'Place an element by its anchorPoint; box edges are power lines unless onPowerLine is false.',
-        'Boxes share edges where they touch — apply the column gutter inside each box, not between boxes.',
+        `Boxes share edges where they touch — keep the ${cfg.gutter * unit}px gutter clear inside a shared vertical edge, not between boxes.`,
+        'Template boxes decide where things go; use the columns to divide space inside or across them.',
         'Choose the template whose character fits the content; keep one focal point per composition.',
       ],
     };
@@ -170,28 +193,39 @@
     const pxu = (v) => `${round(v, 2)}px (${round(v / unit, 2)}u)`;
     const lines = (arr) => arr.map((l) => `${l.label}=${round(l.pos, 2)}`).join(', ');
     const sel = p.templates.find((t) => t.id === p.selected.id);
+    const cols = columnsOf(model);
+    const spare = round(model.composition.grid.leftover.x * unit, 2);
     const out = [
       `# Layout brief — ${view.width} × ${view.height} px (${p.orientation}, ratio ${p.ratio}${g > 1 && view.width / g < 40 ? `, ${view.width / g}:${view.height / g}` : ''})`,
       '',
-      `Grid unit ${unit}px. Baseline step ${baseline.step}px (${baseline.units}u). Snap every element edge, size and gap to a multiple of ${unit}px and set text baselines on the ${baseline.step}px step.`,
+      `Grid unit ${unit}px. Baseline step ${baseline.step}px (${baseline.units}u). Snap every element edge, size and gap to a multiple of ${unit}px and set text baselines on the ${baseline.step}px step (y = ${baseline.origin} + n × ${baseline.step}).`,
       '',
       ...(model.style ? ['', `## Style: ${model.style.name} (${model.style.works} work${model.style.works === 1 ? '' : 's'} analysed, confidence ${Math.round(model.style.confidence * 100)}%)`, ...model.style.signature.map((s) => `- ${s}`), model.style.axes.length ? `- Axes drawn on the canvas: ${model.style.axes.map((x) => `${x.label || Math.round(x.fraction * 100) + '%'} (${x.side})`).join(', ')}.` : ''] : []),
       '',
       '## Margins',
-      `Left ${pxu(p.margin.x.pos)}, right ${pxu(view.width - p.margin.xFar.pos)}, top ${pxu(p.margin.y.pos)}, bottom ${pxu(view.height - p.margin.yFar.pos)} (lines ${p.margin.x.label} / ${p.margin.y.label}).`,
+      `One margin system: everything except bleeding images stays inside it. Left ${pxu(p.margin.x.pos)}, right ${pxu(view.width - p.margin.xFar.pos)}, top ${pxu(p.margin.y.pos)}, bottom ${pxu(view.height - p.margin.yFar.pos)} (lines ${p.margin.x.label} / ${p.margin.y.label}).`,
       '',
+      `## Columns (${cols.count}, gutter ${pxu(cols.gutter)})`,
+      cols.items.length ? cols.items.map((c, i) => `${i + 1}: x ${c.x}–${round(c.x + c.width, 2)}`).join(', ') + ` (each ${pxu(cols.width)} wide).${spare > 0 ? ` The spare ${spare}px stays at the right.` : ''}` : `${cols.count} columns with this gutter do not fit between the margins — use fewer.`,
+      '',
+      `## Type scale (${G.fonts.label(model.cfg.fontFamily)}, size/leading px)`,
+      ...typeOf(model).map((s) => `- ${s.size}/${s.leading}${s.roles.length ? ` — ${s.roles.join(', ')}` : ''}${s.step > 0 && s.leading / s.size > 1.6 ? ` (loose, ${round(s.leading / s.size, 1)}×: single lines only)` : ''}`),
+      'Use only these sizes. The roles are starting points: move a role to another step when the composition needs it.',
+      '',
+      ...(model.palette ? ['## Colour', ...Object.entries(model.palette).map(([r, hex]) => `- ${r}: ${hex}`), ...G.color.checkPalette(model.palette).map((c) => `- ${c.fg} on ${c.bg}: ${c.ratio}:1, needs ${c.min}:1 for ${c.use} — ${c.ok ? 'ok' : 'TOO LOW, change one of them'}`), ''] : []),
       '## Power lines (px)',
       `x: ${lines(power.x)}`,
       `y: ${lines(power.y)}`,
       '',
-      '## Focal points (ranked)',
+      `## Focal points for ${sel.name} (ranked)`,
+      ...(p.focalPoints.length ? [] : ['None: the text covers every strong crossing of the image.']),
       ...p.focalPoints.map((f) => `${f.rank}. ${f.label} → (${f.x}, ${f.y}) — ${f.note}${f.onDiagonal ? ' [on a canvas diagonal]' : ''}`),
       '',
       `## Suggested template: ${sel.name} (${sel.id})`,
       sel.note,
       ...sel.items.map((it) => `- ${it.role}: anchor ${it.anchor} at (${it.anchorPoint.x}, ${it.anchorPoint.y}); box x ${it.box.x}, y ${it.box.y}, ${it.box.width} × ${it.box.height}px — ${it.note}`),
       '',
-      ...(model.elements.items.length ? ['', '## Content (measured)', ...model.elements.items.map((it) => {
+      ...(model.elements.items.length ? ['', model.measured ? '## Content (measured)' : '## Content (ESTIMATED — text widths were not measured with the real font, so line breaks may differ)', ...model.elements.items.map((it) => {
         const b = it.box;
         const at = `box x ${b.x}, y ${b.y}, ${b.width} × ${b.height}px`;
         if (it.kind === 'asset') {
@@ -201,13 +235,14 @@
         if (it.empty) return `- ${it.role}: empty`;
         const t = it.text;
         const lead = t.steppedDown ? ' (stepped down to fit)' : '';
-        return `- ${it.role} "${model.cfg.elements.find((e) => e.id === it.id).value.replace(/\s+/g, ' ').slice(0, 80)}": ${t.lineCount} line${t.lineCount === 1 ? '' : 's'}, ${t.familyLabel} ${t.weight} ${t.size}/${t.leading}px${lead}, ${at}${it.fits ? '' : `, OVERFLOWS by ${round(it.overflow, 1)}px`}`;
+        return `- ${it.role} "${model.cfg.elements.find((e) => e.id === it.id).value.replace(/\s+/g, ' ').slice(0, 80)}": ${t.lineCount} line${t.lineCount === 1 ? '' : 's'}, ${t.familyLabel} ${t.weight} ${t.size}/${t.leading}px${lead}, first baseline y ${round(t.lines[0].y, 2)}, ${at}${it.fits ? '' : `, OVERFLOWS by ${round(it.overflow, 1)}px`}`;
       })] : []),
       '',
       `Other templates for this format: ${p.available.filter((t) => t.id !== sel.id).map((t) => `${t.name} (${t.id})`).join('; ') || 'none'}.`,
       '',
       '## Rules',
-      '- Boxes share edges where they touch; apply the column gutter inside each box.',
+      `- Boxes share edges where they touch: keep the ${cols.gutter}px gutter clear inside a shared vertical edge.`,
+      '- Template boxes decide where things go. Use the columns to divide space inside or across boxes; where the two disagree, the box wins.',
       '- Keep one dominant focal point and align secondary elements to the listed power lines.',
       '- Do not use every line — choose a few and let the rest stay empty.',
       p.offLines ? `- Note: ${p.offLines} template edges fall between power lines at the current depth; they are snapped to the grid instead.` : '',
@@ -215,6 +250,6 @@
     return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;
   }
 
-  G.exporters = { toCss, toJson, toSvg, toPlacementsJson, toBrief };
+  G.exporters = { toCss, toJson, toSvg, toPlacementsJson, toBrief, typeOf };
   if (typeof module !== 'undefined') module.exports = G.exporters;
 })();

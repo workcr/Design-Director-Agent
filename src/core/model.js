@@ -2,7 +2,7 @@
 (function () {
   const G = (globalThis.GridCalc = globalThis.GridCalc || {});
   if (typeof module !== 'undefined') {
-    ['./math.js', './config.js', './canon.js', './columns.js', './powerlines.js', './placement.js', './typography.js', './fonts.js', './elements.js'].forEach(require);
+    ['./math.js', './config.js', './canon.js', './columns.js', './powerlines.js', './placement.js', './typography.js', './fonts.js', './elements.js', './color.js'].forEach(require);
   }
   const { isOnGrid, toUnits, round, EPS } = G.math;
 
@@ -60,15 +60,39 @@
     return out;
   }
 
-  /** `extras` carries session-only context: { reference: {assetId, analysis}, style: {...} }. */
+  /**
+   * The grid a composition is built on: one block inside the power-line margins, holding the columns.
+   * The templates hang on the same margins, so a brief never mixes these with the canon's page margins.
+   */
+  function compositionBlock(placements, view, u) {
+    const { x, xFar, y, yFar } = placements.margin;
+    const box = { x: x.pos, y: y.pos, w: xFar.pos - x.pos, h: yFar.pos - y.pos };
+    return {
+      id: 'composition', side: 'right', ...box, page: { x0: 0, x1: view.width }, ideal: { ...box },
+      deviation: { left: 0, top: 0, right: 0, bottom: 0 },
+      units: { x: toUnits(box.x, u), y: toUnits(box.y, u), w: toUnits(box.w, u), h: toUnits(box.h, u) },
+    };
+  }
+
+  /** `extras` carries session-only context: { reference: {assetId, analysis}, style, palette }. */
   function buildModel(rawCfg, measure, extras = {}) {
     const { normalize } = G.config;
     const cfg = normalize(rawCfg);
-    const canon = G.canon.computeCanon(cfg);
+    let canon = G.canon.computeCanon(cfg);
     const type = G.typography.resolveType(cfg);
     const power = G.powerlines.computePowerLines(cfg, canon.view);
     const placements = G.placement.buildPlacements(power, canon.view, cfg);
-    const grids = canon.blocks.map((b) => G.columns.layoutBlockGrid(b, cfg, type.baselineUnits));
+    const block = compositionBlock(placements, canon.view, cfg.unit);
+    const composition = {
+      // column 1 starts exactly on the left margin, like the templates; leftover width stays on the right
+      grid: G.columns.layoutBlockGrid(block, { ...cfg, fitAnchor: 'inner' }, type.baselineUnits),
+      margins: { top: block.y, bottom: canon.view.height - block.y - block.h, left: block.x, right: canon.view.width - block.x - block.w },
+    };
+    if (cfg.marginSystem === 'power') {
+      const m = { top: composition.margins.top, bottom: composition.margins.bottom, inner: composition.margins.left, outer: composition.margins.right };
+      canon = { ...canon, blocks: [block], construction: [], margins: { ideal: m, snapped: m } };
+    }
+    const grids = cfg.marginSystem === 'power' ? [composition.grid] : canon.blocks.map((b) => G.columns.layoutBlockGrid(b, cfg, type.baselineUnits));
     const origin = (cfg.baselineOrigin === 'block' && canon.blocks.length ? canon.blocks[0].y : 0) + cfg.baselineOffset;
     const baseline = {
       units: type.baselineUnits, step: type.baselineStep, origin,
@@ -91,7 +115,7 @@
       })
       : [];
 
-    const model = { cfg, unit: cfg.unit, canvas: canon.canvas, view: canon.view, margins: canon.margins, blocks: canon.blocks, construction: canon.construction, perfect: canon.perfect, power, placements, elements, reference: extras.reference || null, style: extras.style || null, grids, type, baseline, text };
+    const model = { cfg, unit: cfg.unit, canvas: canon.canvas, view: canon.view, margins: canon.margins, blocks: canon.blocks, construction: canon.construction, perfect: canon.perfect, power, placements, composition, elements, palette: extras.palette || null, measured: Boolean(measure), reference: extras.reference || null, style: extras.style || null, grids, type, baseline, text };
     model.integrity = scoreIntegrity(model);
     model.alignedDivisions = alignedDivisions(cfg, power);
 
@@ -111,7 +135,10 @@
     if (cfg.showPlacements && placements.offLines > 0) {
       model.warnings.push({ level: 'info', text: `${placements.offLines} placement edges are not on a power line at depth ${cfg.powerDepth} — raise the depth to land them on the field (they are still snapped to the grid).` });
     }
-    if (cfg.snapMode === 'none' && model.integrity.offenders.length) {
+    if (cfg.showPlacements && cfg.marginSystem === 'canon') {
+      model.warnings.push({ level: 'info', text: 'The canvas shows the canon’s margins and columns, but placements and the agent brief use power-line margins. Set Margins to Power lines to see the grid the brief describes.' });
+    }
+    if (cfg.snapMode === 'none' && cfg.marginSystem === 'canon' && model.integrity.offenders.length) {
       model.warnings.push({ level: 'info', text: 'Snapping is off — the exact canon is shown, so some edges sit between grid lines.' });
     }
     return model;

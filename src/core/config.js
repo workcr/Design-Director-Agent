@@ -51,7 +51,7 @@
     // foundation
     unit: 8, layout: 'spread', width: 1920, height: 1080, fitCanvas: true,
     // canon
-    divisions: 9, snapMode: 'nearest', blockMode: 'pages',
+    marginSystem: 'canon', divisions: 9, snapMode: 'nearest', blockMode: 'pages',
     // modular grid
     columns: 3, gutter: 2, rows: 1, rowGutter: 3,
     fitColumns: true, fitRows: true, fitAnchor: 'inner', moduleSnap: true,
@@ -156,7 +156,7 @@
   const RULES = {
     unit: ['int', 1, 64], width: ['int', 16, 10000], height: ['int', 16, 10000],
     layout: oneOf(['spread', 'page']), fitCanvas: ['bool'],
-    divisions: ['int', 4, 96], snapMode: oneOf(['nearest', 'floor', 'ceil', 'none']),
+    marginSystem: oneOf(['canon', 'power']), divisions: ['int', 4, 96], snapMode: oneOf(['nearest', 'floor', 'ceil', 'none']),
     blockMode: oneOf(['pages', 'centered']),
     columns: ['int', 1, 24], gutter: ['int', 0, 16], rows: ['int', 1, 24], rowGutter: ['int', 0, 16],
     fitColumns: ['bool'], fitRows: ['bool'], moduleSnap: ['bool'],
