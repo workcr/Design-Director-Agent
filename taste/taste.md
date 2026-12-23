@@ -15,9 +15,10 @@ One bold thing on a calm, nearly colourless field, with a lot of room and very s
 3. **Black, white, off-white or grey, plus at most one colour.** 66 of 94 pins are at least 80% neutral. When a strong colour appears it is usually red-orange (23 of 30), used either as the whole field or as the only accent. In the blind picks, pale or neutral grounds did best and all three designs on a full yellow or amber field lost, so keep strong colour for the accent unless the subject demands a field. Choose the colour for the subject; red-orange is a tendency, not a rule, and must not become a habit.
 4. **Type carries it.** Three voices recur: a tight neo-grotesque in medium weight; a heavy condensed sans in capitals; a refined high-contrast or old-style serif. Set large and tight. A sans with one serif or italic word is a favourite pairing. Two families at most. In the picks the neo-grotesque was praised over condensed faces twice; condensed capitals won when they had a lot of room around them.
 5. **Headlines may move.** Lines shifted sideways, a word pushed to the far edge, a letter cropped by the page. One such move, and the words must still read at once.
-6. **Small text is a quiet system.** Tiny, on shared column edges, in a corner or along one edge. It shows order; it never decorates.
-7. **Images are single and strong.** One figure or object, cropped hard or cut out on a plain ground. Words may sit over it if both stay clear. No collage of small illustrations.
-8. **Wit over decoration.** The advertising pins turn on one visual twist: writing where the brain would be, a brush that is a crowd, a jar standing in for a letter. If there is a twist, everything else goes quiet.
+6. **Related things sit close enough to read as one.** (Gestalt proximity; stated by the owner while reviewing a real design, about both text columns and repeated shapes.) The gaps inside a group must be clearly smaller than the parts themselves, and clearly smaller than the space around the group. Spend the room this frees as one large gap between groups. In short text used visually, prefer columns of equal line count over breaking by meaning.
+7. **Small text is a quiet system.** Tiny, on shared column edges, in a corner or along one edge. It shows order; it never decorates.
+8. **Images are single and strong.** One figure or object, cropped hard or cut out on a plain ground. Words may sit over it if both stay clear. No collage of small illustrations.
+9. **Wit over decoration.** The advertising pins turn on one visual twist: writing where the brain would be, a brush that is a crowd, a jar standing in for a letter. If there is a twist, everything else goes quiet.
 
 ## What to avoid
 
