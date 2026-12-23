@@ -7,7 +7,7 @@ const zlib = require('node:zlib');
 const { execFile } = require('node:child_process');
 require('../src/core/color.js');
 const { decodePng } = require('../src/node/png.js');
-const { readPage, withBrowser } = require('../src/node/browser.js');
+const { readPage, sameFamily, withBrowser } = require('../src/node/browser.js');
 
 const BIN = path.join(__dirname, '..', 'bin', 'gridcalc.js');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gridcalc-'));
@@ -54,6 +54,13 @@ test('mistakes in settings are reported, not silently repaired', async () => {
   const cases = [[['--set', 'gutterr=2'], /Unknown setting "gutterr"/], [['--set', 'columns=99'], /from 1 to 24/], [['--set', 'placementTemplate=square-focus'], /portrait|landscape/], [[file('bad.json', '{oops')], /bad\.json/], [[file('role.json', '{"elements":[{"role":"tagline"}]}')], /headline/], [[file('pal.json', '{"palette":{"ink":"black"}}')], /#rrggbb/]];
   await Promise.all(cases.map(async ([args, message]) => { const r = await run('brief', ...args); assert.equal(r.code, 2, args.join(' ')); assert.match(r.err, message); assert.equal(r.out, ''); }));
   assert.equal((await run('nonsense')).code, 2);
+});
+
+test('a weight of the same family is not a substituted font', () => {
+  assert.ok(sameFamily('Inter Display', 'Inter Display ExtraBold'));
+  assert.ok(sameFamily('Caladea', 'caladea'));
+  assert.ok(!sameFamily('Arial', 'Arial Narrow'));
+  assert.ok(!sameFamily('Helvetica', 'Liberation Sans'));
 });
 
 /* ---- with a real browser ---- */

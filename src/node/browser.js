@@ -142,6 +142,10 @@ function collectText() {
   return { lines, clipped: [...clipped], scroll: { width: Math.max(d.scrollWidth, document.body.scrollWidth), height: Math.max(d.scrollHeight, document.body.scrollHeight) } };
 }
 
+const WEIGHT = /^( (thin|hairline|extra ?light|ultra ?light|light|book|regular|medium|semi ?bold|demi ?bold|bold|extra ?bold|ultra ?bold|black|heavy|italic|oblique))+$/i;
+/** True when a font was drawn as itself. Some systems name each weight as a family: "Inter Display ExtraBold". */
+const sameFamily = (asked, painted) => painted.toLowerCase().startsWith(asked.toLowerCase()) && (painted.length === asked.length || WEIGHT.test(painted.slice(asked.length)));
+
 /** Asks Chromium which fonts it really drew with, since a missing font is replaced silently. */
 async function paintedFonts(page) {
   const cdp = await page.context().newCDPSession(page);
@@ -163,7 +167,7 @@ async function paintedFonts(page) {
     const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-gc-font="${i}"]` });
     const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
     const painted = fonts.filter((f) => f.glyphCount > 0);
-    const same = painted.some((f) => f.isCustomFont || f.familyName.toLowerCase() === targets[i].toLowerCase());
+    const same = painted.some((f) => f.isCustomFont || sameFamily(targets[i], f.familyName));
     out.push({ asked: targets[i], painted: painted.map((f) => f.familyName), substituted: painted.length > 0 && !same && !generic.test(targets[i]) });
   }
   return out;
@@ -203,4 +207,4 @@ async function readPage(target, { width, height, shot, scale = 2 }) {
   });
 }
 
-module.exports = { withBrowser, readImage, buildPlacementsInBrowser, readPage };
+module.exports = { sameFamily, withBrowser, readImage, buildPlacementsInBrowser, readPage };

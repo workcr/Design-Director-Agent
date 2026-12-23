@@ -28,7 +28,7 @@ It is made for fixed formats (posters, posts, slides, covers). Only the first ca
 
 HTML, JPEG and WebP need [Playwright](https://playwright.dev) (`npm install playwright && npx playwright install chromium`). PNGs and plans work without it, except that text widths are then estimates and labelled so.
 
-[`SKILL.md`](SKILL.md) turns this into a design workflow for a coding agent. Install it by placing this repository in the agent's skills folder, for example `.claude/skills/design-director`. **Whether it produces better designs than the same agent without it has not been tested yet.**
+[`SKILL.md`](SKILL.md) turns this into a design workflow for a coding agent. Install it by placing this repository in the agent's skills folder, for example `.claude/skills/design-director`. **It has not been shown to improve designs:** in a first [blind test](evals/blind-1/results.md) it won 2 of 5 briefs, lost 2 and tied 1.
 
 ## How it works
 
