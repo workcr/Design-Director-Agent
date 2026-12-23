@@ -32,6 +32,8 @@ Build the HTML at the exact size and render it. Look at it whole, then at thumbn
 4. Group the small text into one or two places on shared edges. Leave the emptiness in one large piece, not spread evenly around.
 5. Fix the details that show at large sizes: letter spacing, line breaks, punctuation, optical alignment.
 
+If the piece shows data, every length and area must be true to its number, and the scale must be clear. Never bend a chart to suit the composition.
+
 Render and look again after each round. Stop after three. If it still needs explaining, return to step 3.
 
 ## 5. Check for faults

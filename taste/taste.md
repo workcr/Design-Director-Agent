@@ -1,6 +1,6 @@
 # Taste profile
 
-Learned from 94 pins on four of the owner's boards (about the 25 newest on each: art direction, design, grid layouts, typography) and from five blind picks with reasons. Pins show what the owner admires; picks show what they choose for a real brief. **Where they disagree, picks win.**
+Learned from 94 pins on four of the owner's boards (about the 25 newest on each: art direction, design, grid layouts, typography) and from eleven blind comparisons with reasons (two rounds). Pins show what the owner admires; picks show what they choose for a real brief. **Where they disagree, picks win.**
 
 Replace this file to use the skill for someone else.
 
@@ -12,8 +12,8 @@ One bold thing on a calm, nearly colourless field, with a lot of room and very s
 
 1. **One thing dominates, by a lot.** A headline the width of the page, or one face, or one object. The next size down is far smaller, often a sixth or less. Middle sizes are rare.
 2. **Empty space is a stage, not padding.** It comes as one large uneven area: the top half, the middle, everything below the title. It is there so that the one thing hits harder. Even margins all round with polite centred text is not this.
-3. **Black, white, off-white or grey, plus at most one colour.** 66 of 94 pins are at least 80% neutral. When a strong colour appears it is usually red-orange (23 of 30), used either as the whole field or as the only accent. Choose the colour for the subject; red-orange is a tendency, not a rule, and must not become a habit.
-4. **Type carries it.** Three voices recur: a tight neo-grotesque in medium weight; a heavy condensed sans in capitals; a refined high-contrast or old-style serif. Set large and tight. A sans with one serif or italic word is a favourite pairing. Two families at most.
+3. **Black, white, off-white or grey, plus at most one colour.** 66 of 94 pins are at least 80% neutral. When a strong colour appears it is usually red-orange (23 of 30), used either as the whole field or as the only accent. In the blind picks, pale or neutral grounds did best and all three designs on a full yellow or amber field lost, so keep strong colour for the accent unless the subject demands a field. Choose the colour for the subject; red-orange is a tendency, not a rule, and must not become a habit.
+4. **Type carries it.** Three voices recur: a tight neo-grotesque in medium weight; a heavy condensed sans in capitals; a refined high-contrast or old-style serif. Set large and tight. A sans with one serif or italic word is a favourite pairing. Two families at most. In the picks the neo-grotesque was praised over condensed faces twice; condensed capitals won when they had a lot of room around them.
 5. **Headlines may move.** Lines shifted sideways, a word pushed to the far edge, a letter cropped by the page. One such move, and the words must still read at once.
 6. **Small text is a quiet system.** Tiny, on shared column edges, in a corner or along one edge. It shows order; it never decorates.
 7. **Images are single and strong.** One figure or object, cropped hard or cut out on a plain ground. Words may sit over it if both stay clear. No collage of small illustrations.
@@ -25,7 +25,9 @@ The owner's own words about designs they rejected or liked less:
 
 - "feels too busy to me"
 - "the imagery gets too busy and competes with the headline"
-- On what they liked: "the space between the copy and the URL make it less overwhelm", "layouts that balance white space", "simplicity and punchness", "a cleaner design"
+- "The illustrations ... make the design too cluttered for my taste"
+- Strong contrast did not save a design whose page was filled edge to edge: palette and white space decided it.
+- On what they liked: "Huge font versus small", "the two column layout", "the color palette and the use of white space", "the space between the copy and the URL make it less overwhelm", "layouts that balance white space", "simplicity and punchness", "a cleaner design"
 - A clever idea alone was not enough: they liked one design's concept and still preferred the look of the other.
 
 So also avoid: patterns or repeated shapes behind text; several illustrations telling a story; borders, badges, rules and labels that carry no information; everything at a similar size; beige-and-serif politeness with nothing bold in it.
