@@ -10,3 +10,10 @@ Fixed before looking at the judge's reference boards and before rewriting the sk
 - Pass: the skill wins at least 5 of 6. Luck alone does that about 11% of the time.
 - If the repeats disagree with the first answers, or one position wins nearly everything, the result is reported as unreliable whatever the score.
 - This measures fit to one person's taste, not good design in general.
+
+## Added after the skill was rewritten, before any design was made
+
+- Ten open-licence font families were installed for both sides and named in both prompts, because the first test had almost no display type.
+- No network for either side. The skill side has the 22 linked reference images already saved, as it would after following the links.
+- No independent reviewer for the skill side, and no photographs for either side.
+- SHA-256 of the sealed key: c05217cfae55b6da2a6e2302f8db7378b337d375ecd90a8b257a5b5a3eeb556a
